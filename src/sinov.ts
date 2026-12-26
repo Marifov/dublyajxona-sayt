@@ -29,7 +29,7 @@ function tick(p: P) {
 }
 const brief = (p: P) => tick(p);
 const find = (i: string) => { const p = s.ps.find((x) => x.id === i); if (!p) throw new ApiError(404, 'Bunday video yo‘q'); return tick(p); };
-export const config: Config = { setup: false, clone: false, keep_days: 30, demo: true, ready: true, max_minutes: 60, max_upload_mb: 2048, free_minutes: 0, waitlist: true, free_via_bot: false };
+export const config: Config = { setup: false, clone: false, keep_days: 30, demo: true, ready: true, max_minutes: 60, max_upload_mb: 2048, free_minutes: 10, waitlist: false, free_via_bot: false };
 const PLANS = [{ id: 'a', name: 'Bir piyola', minutes: 10, price: 30000 }, { id: 'b', name: 'Bir choynak', minutes: 60, price: 180000 }, { id: 'c', name: 'To‘y oshi', minutes: 600, price: 1800000 }];
 
 export function enter() { s.me = { email: '', name: 'Mehmon', tg_only: true, minutes_left: 10, admin: false, bot: true, telegram: true, free_used: true, access: 'ok', verified: true }; save(); }
@@ -42,6 +42,7 @@ export async function answer(path: string, method: string, body: any): Promise<a
   if (!s.me) throw new ApiError(401, 'Avval kiring');
   if (u === '/me') return { ...s.me };
   if (u === '/auth/logout') { s = fresh(); save(); return {}; }
+  if (u === '/messages') { const L = ((s as any).ms ??= []); if (method === 'POST') { L.push({ id: L.length + 1, admin: false, text: body.text, at: now() }, { id: L.length + 2, admin: true, text: 'Bu sinov sayti, xabaringiz hech kimga bormadi. Asl saytda shu yerda javob beramiz.', at: now() }); save(); } return structuredClone(L); }
   if (u === '/voices') return [['v0', 'Jasur', 'male'], ['v1', 'Bobur', 'male'], ['v2', 'Malika', 'female'], ['v3', 'Nigora', 'female']].map(([i, name, kind]) => ({ id: i, name, kind }));
   if (u === '/orders' && method === 'POST') { const p = PLANS.find((x) => x.id === body.plan_id)!, o: Order = { id: 1000 + s.os.length + 1, plan: p.name, minutes: p.minutes, amount: p.price, provider: body.provider, status: 'new', created_at: now() }; s.os.unshift(o); save(); return { ...o, url: `/account/?order=${o.id}` }; }
   if (u === '/orders') { const out = structuredClone(s.os); for (const o of s.os) if (o.status === 'new' && Date.now() - +new Date(o.created_at) > 2500) { o.status = 'paid'; s.me.minutes_left += o.minutes; s.ps.forEach((p) => { p.marked = false; }); save(); } return out; }

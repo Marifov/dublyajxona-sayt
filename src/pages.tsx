@@ -3,6 +3,16 @@ import { api, clock, day, enterTest, LANG, mins, SINOV, som, upload, type Brief,
 import { Stage } from './stage';
 import { A, Err, go, Logo, Page, useAct, useApp, useTitle, Waiting } from './ui';
 
+type Msg = { id: number; admin: boolean; text: string; at: string };
+/** Administrator bilan yozishma. Bot ulangan bo‘lsa, javob Telegramga ham boradi. */
+function Chat() {
+  const { me } = useApp(), a = useAct(), [list, setList] = useState<Msg[]>([]), [t, setT] = useState('');
+  useEffect(() => { let on = true; const f = () => api<Msg[]>('/messages').then((x) => on && setList(x)).catch(() => null); f(); const i = setInterval(f, 15000); return () => { on = false; clearInterval(i); }; }, []);
+  return <section className="panel" id="yordam"><h2>Bizga yozing</h2><p>Pishiq yoki Qoyilmaqom kerakmi, yo biror joyi tushunarsizmi, yozavering.{me?.telegram ? ' Javobi Telegramingizga ham boradi.' : ' Javobi shu yerda chiqadi.'}</p>
+    {!!list.length && <ul className="chat" aria-label="Yozishma">{list.map((m) => <li key={m.id} className={m.admin ? 'biz' : ''}><small>{m.admin ? 'Dublyajxona' : 'Siz'}, {day(m.at)}</small>{m.text}</li>)}</ul>}
+    <form className="form" onSubmit={(e) => { e.preventDefault(); if (t.trim()) a.act(async () => { setList(await api<Msg[]>('/messages', 'POST', { text: t.trim() })); setT(''); }); }}><label className="f"><span>Xabaringiz</span><textarea rows={3} maxLength={2000} value={t} onChange={(e) => setT(e.target.value)} /></label><button className="btn kok" disabled={a.busy || !t.trim()}>{a.busy ? 'Ketyapti…' : 'Yuborish'}</button></form><Err>{a.err}</Err></section>;
+}
+
 function Split({ children, title }: { children: any; title: string }) {
   useTitle(title);
   return <div className="split"><div className="left sariq"><A to="/" className="brand"><Logo />Dublyajxona</A><Stage mode="cup" shadow={0.16} alt="Bug‘i ovoz to‘lqini bo‘lib chiqayotgan piyola" /><p className="motto">Begonacha quying, o‘zimizcha eshiting</p></div><main className="right"><div className="box">{children}</div></main></div>;
@@ -74,7 +84,7 @@ export function Videos() {
 const GEN = [['auto', 'O‘zi aniqlasin'], ['lesson', 'Dars'], ['talk', 'Suhbat, podkast'], ['ad', 'Reklama, blog'], ['documentary', 'Hujjatli film'], ['film', 'Film yoki serial'], ['cartoon', 'Multfilm'], ['anime', 'Anime'], ['news', 'Yangilik']];
 export function New() {
   const { cfg, me, reload } = useApp(), a = useAct();
-  const [file, setFile] = useState<File | null>(null), [len, setLen] = useState<number | null>(null), [over, setOver] = useState(false), [up, setUp] = useState<number | null>(null), stop = useRef<(() => void) | null>(null), inp = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null), [len, setLen] = useState<number | null>(null), [over, setOver] = useState(false), [sub, setSub] = useState(false), [up, setUp] = useState<number | null>(null), stop = useRef<(() => void) | null>(null), inp = useRef<HTMLInputElement>(null);
   const take = (f?: File | null) => {
     a.setErr(''); if (!f) return;
     if (!/\.(mp4|mov|m4v|mkv|webm|avi)$/i.test(f.name)) return a.setErr('Bu fayl video emas. MP4, MOV, MKV, WEBM yoki AVI tashlang');
@@ -104,7 +114,8 @@ export function New() {
         <label className="f"><span>Qanaqa video?</span><select name="genre">{GEN.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
         <label className="f"><span>Orqadagi musiqa va shovqin</span><select name="background"><option value="auto">Qolsin, ovozga xalaqit bermasin</option><option value="duck">Pasaysin</option><option value="mute">Butunlay o‘chsin</option></select></label>
         <label className="chk"><input type="checkbox" name="review_first" /><span>Ovoz berishdan oldin matnini o‘zim ko‘raman</span></label>
-        <label className="chk"><input type="checkbox" name="burn_subs" /><span>Tagiga o‘zbekcha yozuvi ham tushsin</span></label>
+        <label className="chk"><input type="checkbox" name="burn_subs" checked={sub} onChange={(e) => setSub(e.target.checked)} /><span>Videoga o‘zbekcha yozuvi ham tushsin</span></label>
+        {sub && <div className="juft"><label className="f"><span>Yozuv qayerda tursin?</span><select name="sub_pos"><option value="low">Pastda</option><option value="mid">O‘rtada</option><option value="top">Tepada</option></select></label><label className="f"><span>Kattaligi</span><select name="sub_size" defaultValue="m"><option value="s">Kichik</option><option value="m">O‘rtacha</option><option value="l">Katta</option></select></label></div>}
         <label className="chk"><input type="checkbox" name="rights" required /><span>Bu videodan va undagi ovozlardan foydalanishga haqqim bor</span></label>
         <button className="btn kok big wide" disabled={!cfg.ready || !file || short || long || up !== null}>O‘zbekcha qilish</button>
       </fieldset>
@@ -145,6 +156,6 @@ export function Account() {
       {!u.tg_only && <section className="panel"><h2>Parolni almashtirish</h2><form className="form" onSubmit={(e) => { e.preventDefault(); const f = e.currentTarget, d = Object.fromEntries(new FormData(f)); b.act(async () => { await api('/auth/password', 'POST', d); f.reset(); setMsg('Parol almashdi. Boshqa qurilmalardan chiqib ketdingiz'); }); }}><F label="Hozirgisi" name="old" type="password" required autoComplete="current-password" /><F label="Yangisi, kamida 8 ta belgi" name="password" type="password" required minLength={8} autoComplete="new-password" /><button className="btn dark" disabled={b.busy}>Almashtirish</button></form><Err>{b.err}</Err></section>}
     </div>
     <section className="panel"><h2>To‘lovlarim</h2>{!ord ? <p>Qarayapmiz…</p> : ord.length ? <div className="tbl"><table><thead><tr><th>Qachon</th><th>Paket</th><th>Summa</th><th>Holati</th></tr></thead><tbody>{ord.map((o) => <tr key={o.id}><td>{day(o.created_at)}</td><td>{o.plan}, {mins(o.minutes)}</td><td>{som(o.amount)}</td><td>{ORD[o.status] ?? o.status}</td></tr>)}</tbody></table></div> : <p>Hali to‘lov qilmagansiz.</p>}</section>
-    <section className="panel" id="yordam"><h2>Yordam kerakmi?</h2><p>{u.bot ? 'Pishiq, Qoyilmaqom yoki boshqa savol bo‘lsa, botimizga yozing.' : 'Pishiq, Qoyilmaqom yoki boshqa savol bo‘lsa, administratorga yozing.'}{cfg.keep_days ? ` Tayyor videolar ${cfg.keep_days} kun turadi, keyin o‘chadi.` : ''}</p></section>
+    <Chat />{!!cfg.keep_days && <p className="mut">Tayyor videolar {cfg.keep_days} kun turadi, keyin o‘chadi.</p>}
     <button className="btn soft" onClick={async () => { await api('/auth/logout', 'POST').catch(() => null); await reload(); go('/', true); }}>Chiqish</button></Page>;
 }

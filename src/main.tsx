@@ -15,7 +15,7 @@ const Lost = () => <Page title="Bunday sahifa yo‘q"><A to="/" className="btn k
 function Korik() {
   const [m, setM] = useState(false);
   useEffect(() => { let t = 0; const f = () => { setM(true); clearTimeout(t); t = window.setTimeout(() => setM(false), 4000); }; addEventListener('korik', f); return () => { removeEventListener('korik', f); clearTimeout(t); }; }, []);
-  return <Ctx.Provider value={{ cfg: { setup: false, clone: false, keep_days: 30, demo: false, ready: true, max_minutes: 60, max_upload_mb: 2048, free_minutes: 0, waitlist: true, free_via_bot: true }, me: null, reload: async () => null }}><Landing /><div role="status" className={m ? 'save' : 'vh'}>{m && <span style={{ paddingBlock: 12, paddingRight: 12 }}>Bu faqat ko‘rik. Kirish va video tashlash dasturning o‘zida ishlaydi.</span>}</div></Ctx.Provider>;
+  return <Ctx.Provider value={{ cfg: { setup: false, clone: false, keep_days: 30, demo: false, ready: true, max_minutes: 60, max_upload_mb: 2048, free_minutes: 10, waitlist: false, free_via_bot: true }, me: null, reload: async () => null }}><Landing /><div role="status" className={m ? 'save' : 'vh'}>{m && <span style={{ paddingBlock: 12, paddingRight: 12 }}>Bu faqat ko‘rik. Kirish va video tashlash dasturning o‘zida ishlaydi.</span>}</div></Ctx.Provider>;
 }
 function App() {
   const [cfg, setCfg] = useState<Config | null>(null), [me, setMe] = useState<Me | null | undefined>(), [err, setErr] = useState(''), [loc, setLoc] = useState(location.pathname + location.search);
