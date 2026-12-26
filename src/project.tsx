@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { api, clock, fileUrl, LANG, mins, SINOV, TIER, when, type Project, type Seg, type Spk, type Voice } from './api';
+import { api, clock, fileUrl, LANG, mins, SINOV, type Project, type Seg, type Spk, type Voice } from './api';
 import { Stage } from './stage';
 import { A, Err, go, Page, useAct, useApp } from './ui';
 
@@ -21,45 +21,11 @@ export function ProjectPage() {
   if (!p) return <Page title="Video">{err ? <><Err>{err}</Err><A to="/videolar/" className="btn soft">Videolarimga qaytish</A></> : <p role="status">Ochilyapti…</p>}</Page>;
   const lang = LANG[p.detected_lang ?? ''] ?? (p.source_lang === 'auto' ? '' : LANG[p.source_lang]);
   const remove = () => { if (confirm('Video butunlay o‘chadi, qaytarib bo‘lmaydi. O‘chiraveraylikmi?')) del.act(async () => { await api('/projects/' + p.id, 'DELETE'); go('/videolar/', true); }); };
-  return <Page title={p.title} sub={[TIER[p.tier], clock(p.duration), lang, p.genre].filter(Boolean).join(', ')} side={p.owner ? <A to="/videolar/" className="btn soft">Videolarim</A> : <A to="/ish/" className="btn soft">Ishlarim</A>}>
+  return <Page title={p.title} sub={[clock(p.duration), lang, p.genre].filter(Boolean).join(', ')} side={<A to="/videolar/" className="btn soft">Videolarim</A>}>
     <Err>{err}</Err>
-    {p.work?.staff && <Desk p={p} load={load} />}
-    {p.owner && p.to_check && !busy && !p.expired && <Check p={p} load={load} />}
-    {busy ? <Progress p={p} /> : p.with_editor && !p.work?.staff ? <Waits p={p} /> : p.expired ? <section className="note"><div><h2>Muddati tugagan</h2><p>Fayllari o‘chib ketgan. Qayta kerak bo‘lsa, videoni yangidan tashlang.</p></div></section> : <Editor key={p.version + p.status} p={p} load={load} />}
-    {!busy && p.owner && (!p.with_editor || p.status === 'failed') && <div className="dels"><button className="link bad" disabled={del.busy} onClick={remove}>Videoni o‘chirish</button><Err>{del.err}</Err></div>}
+    {busy ? <Progress p={p} /> : p.expired ? <section className="note"><div><h2>Muddati tugagan</h2><p>Fayllari o‘chib ketgan. Qayta kerak bo‘lsa, videoni yangidan tashlang.</p></div></section> : <Editor key={p.version + p.status} p={p} load={load} />}
+    {!busy && <div className="dels"><button className="link bad" disabled={del.busy} onClick={remove}>Videoni o‘chirish</button><Err>{del.err}</Err></div>}
   </Page>;
-}
-
-/** Mijoz: video muharrirda. */
-function Waits({ p }: { p: Project }) {
-  const w = p.work!, [src, setSrc] = useState(''); useEffect(() => { fileUrl(p.id, 'source', p.version).then(setSrc); }, [p.id]);
-  return <div className="ed"><div className="vside"><div className={'vbox ' + (p.height > p.width ? 'tik' : '')}><video src={src} controls playsInline preload="metadata" /></div></div>
-    <section className="panel"><h2>{w.status === 'back' ? 'Aytganingizni tuzatyapmiz' : 'Muharrir ko‘ryapti'}</h2><p>Xomakisi tayyor, endi odam eshitib, xatosini terib chiqyapti. <b>{when(w.due_at)}</b>gacha topshiramiz, tayyor bo‘lsa xabar beramiz.</p>
-      {(w.reason || w.note) && <dl className="kv aytdi">{w.reason && <div><dt>Qaytarganda yozganingiz</dt><dd>{w.reason}</dd></div>}{w.note && <div><dt>Muharrirga aytganingiz</dt><dd>{w.note}</dd></div>}</dl>}
-      <A to="/account/#yordam" className="btn soft">Yana gapim bor</A></section></div>;
-}
-/** Mijoz: topshirilgan videoni qabul qiladi yoki qaytaradi. */
-function Check({ p, load }: { p: Project; load: () => Promise<void> }) {
-  const a = useAct(), [star, setStar] = useState(0), [no, setNo] = useState(false), [t, setT] = useState('');
-  return <section className="note chek"><div><h2>Yoqdimi?</h2><p>Ko‘rib chiqing. Mayda joyini shu yerning o‘zida tuzatsangiz ham bo‘ladi, kattarog‘ini bizga qaytaring.</p>
-    {no ? <form className="form" onSubmit={(e) => { e.preventDefault(); a.act(async () => { await api(`/projects/${p.id}/return`, 'POST', { text: t.trim() }); await load(); }); }}><label className="f"><span>Qayeri yoqmadi?</span><textarea rows={3} maxLength={2000} value={t} onChange={(e) => setT(e.target.value)} /></label><div className="dl"><button className="btn dark" disabled={a.busy || t.trim().length < 3}>Muharrirga qaytarish</button><button type="button" className="btn soft" onClick={() => setNo(false)}>Bekor qilish</button></div></form>
-      : <div className="baho"><div role="group" aria-label="Baho">{[1, 2, 3, 4, 5].map((n) => <button key={n} aria-label={`${n} baho`} aria-pressed={star >= n} onClick={() => setStar(n)}><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z" fill={star >= n ? '#e0761a' : '#fff'} stroke="#8a4200" strokeWidth="1.4" strokeLinejoin="round" /></svg></button>)}</div>
-        <button className="btn kok" disabled={!star || a.busy} onClick={() => a.act(async () => { await api(`/projects/${p.id}/accept`, 'POST', { rating: star }); await load(); })}>Qabul qildim</button><button className="btn soft" onClick={() => setNo(true)}>Tuzatish kerak</button></div>}
-    <Err>{a.err}</Err></div></section>;
-}
-/** Muharrir: vaqt hisobi, mijozning iltimosi va topshirish. Vaqt faqat sahifa ochiq va ish ketayotganda sanaladi. */
-function Desk({ p, load }: { p: Project; load: () => Promise<void> }) {
-  const w = p.work!, a = useAct(), [sec, setSec] = useState(w.seconds ?? 0), on = w.status === 'edit' && !!w.mine;
-  useEffect(() => { if (!on) return; let last = Date.now(); const mark = () => { last = Date.now(); }, ev = ['pointerdown', 'pointermove', 'keydown', 'scroll'];
-    ev.forEach((e) => addEventListener(e, mark, { passive: true }));
-    const beat = () => { const v = document.querySelector('video'); if (document.hidden || (Date.now() - last > 120000 && (!v || v.paused))) return; api(`/work/${w.id}/tick`, 'POST').then((r) => setSec(r.seconds)).catch(() => null); };
-    beat(); const t = setInterval(beat, 30000); return () => { clearInterval(t); ev.forEach((e) => removeEventListener(e, mark)); }; }, [on, w.id]);
-  const late = new Date(w.due_at) < new Date(), st: Record<string, string> = { ai: 'AI xomakisini tayyorlayapti', new: 'Muharrir kutyapti', edit: w.mine ? 'Sizda' : `${w.editor} ishlayapti`, back: 'Mijoz qaytardi', sent: 'Mijozga topshirilgan', done: w.rating ? `Yopilgan, baho ${w.rating}` : 'Yopilgan' };
-  return <section className="desk"><div className="dkv"><div><small>Holati</small><b>{st[w.status]}</b></div><div><small>Mijoz</small><b>{w.client}</b></div><div><small>Muddati</small><b className={late && !w.sent_at ? 'kech' : ''}>{when(w.due_at)}</b></div><div><small>Ketgan vaqt</small><b>{Math.floor(sec / 60)} daqiqa</b></div>
-    {(w.status === 'new' || w.status === 'back') && (!w.editor || w.mine) && <button className="btn white" disabled={a.busy} onClick={() => a.act(async () => { await api(`/work/${w.id}/take`, 'POST'); await load(); })}>Ishni boshlash</button>}
-    {w.status === 'edit' && <button className="btn white" disabled={a.busy || p.needs_render || p.status !== 'done'} onClick={() => { if (confirm('Mijozga topshiraylikmi? Unga xabar boradi.')) a.act(async () => { await api(`/work/${w.id}/send`, 'POST'); await load(); }); }}>Mijozga topshirish</button>}</div>
-    {w.reason && <p><b>Mijoz qaytarganda yozgani:</b> {w.reason}</p>}{w.note && <p><b>Mijozning iltimosi:</b> {w.note}</p>}{p.tier === 'qoyil' && <p>{w.clone_ok ? 'Ovoz egasi nusxaga rozi, mijoz tasdiqlagan. Nusxani «Kim qaysi ovozda gapiradi» bo‘limida olasiz.' : 'Ovoz egasining roziligi yo‘q, nusxa olib bo‘lmaydi.'}</p>}
-    {w.status === 'edit' && p.needs_render && <p>Topshirishdan oldin pastdagi «Videoni yangilash»ni bosing.</p>}<Err>{a.err}</Err></section>;
 }
 
 function Progress({ p }: { p: Project }) {
@@ -83,7 +49,7 @@ function Editor({ p, load }: { p: Project; load: () => Promise<void> }) {
   const render = () => r.act(async () => { await api(base.slice(4) + '/render', 'POST'); await load(); });
   const col = (id: string) => COL[Math.max(0, p.speakers.findIndex((s) => s.id === id)) % COL.length];
   const active = p.segments.find((g) => now >= g.start && now < g.end)?.id, review = p.status === 'review', failed = p.status === 'failed';
-  const touch = () => { setDirty(true); if (p.work?.staff && !p.needs_render) load(); };
+  const touch = () => { setDirty(true); };
   return <>
     {failed && <section className="note bad"><div><h2>O‘xshamadi</h2><p>{p.error || 'Nimadir xato ketdi.'}{!p.version && ' Daqiqangiz qaytarildi.'}</p></div><button className="btn dark" disabled={r.busy} onClick={render}>Yana urinib ko‘rish</button></section>}
     {review && <section className="note"><div><h2>Matnini bir ko‘rib chiqing</h2><p>Yoqmagan gapini to‘g‘rilang. Ma’qul bo‘lsa, shundan keyin ovoz beramiz.</p></div><button className="btn kok" disabled={r.busy} onClick={render}>Ma’qul, ovoz beravering</button></section>}
@@ -101,7 +67,7 @@ function Editor({ p, load }: { p: Project; load: () => Promise<void> }) {
         {!p.segments.length && <p>Bu videodan gap topilmadi.</p>}
         {p.segments.map((g) => <Line key={g.id} g={g} base={base} color={col(g.speaker_id)} speakers={p.speakers} active={g.id === active} seek={seek} touch={touch} />)}</section>
     </div>
-    {dirty && !review && !failed && !(p.work?.staff && !p.owner && p.work.status !== 'edit') && <div className="save" role="status"><span>O‘zgartirganingiz videoga hali tushmadi</span><button className="btn kok" disabled={r.busy} onClick={render}>{r.busy ? 'Boshlanyapti…' : 'Videoni yangilash'}</button></div>}
+    {dirty && !review && !failed && <div className="save" role="status"><span>O‘zgartirganingiz videoga hali tushmadi</span><button className="btn kok" disabled={r.busy} onClick={render}>{r.busy ? 'Boshlanyapti…' : 'Videoni yangilash'}</button></div>}
   </>;
 }
 
@@ -117,7 +83,6 @@ function Line({ g, base, color, speakers, active, seek, touch }: { g: Seg; base:
     <div className="lt"><button className="tm" onClick={() => seek(g.start)} aria-label={`${clock(g.start)} dan ko‘rish`}><Play />{clock(g.start)}</button><select aria-label="Kim gapiryapti" value={who} onChange={(e) => { const v = e.target.value; put({ speaker_id: v }, () => setWho(v)); }}>{speakers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
     <p className="src">{g.text_src}</p>
     <textarea aria-label="O‘zbekchasi" rows={Math.max(1, Math.ceil(txt.length / 42))} maxLength={2000} value={txt} onChange={(e) => { setTxt(e.target.value); setM(''); }} onBlur={() => { const v = txt.trim(); if (v !== saved.current.trim()) put({ text_uz: v }, () => { saved.current = v; }); }} />
-    {g.text_ai && g.text_ai !== txt.trim() && <p className="mut">AI yozgani: {g.text_ai}</p>}
     {(g.warning || (txt !== (g.text_uz ?? '') && txt.length > room * 1.3)) && <p className="wrn">{WARN[g.warning ?? ''] ?? 'Gap uzunroq chiqyapti, vaqtiga sig‘masligi mumkin.'}</p>}
     <div className="lb">{g.audio && <button className="link" onClick={() => play(`${base}/segments/${g.id}/audio?k=${g.audio}`)?.catch(() => a.setErr('Ovozni ochib bo‘lmadi'))}>Ovozini eshitish</button>}{g.audio && <button className="link" disabled={a.busy} onClick={() => a.act(async () => { await api(`${base.slice(4)}/segments/${g.id}/retake`, 'POST'); setM('Yangilaganda boshqacha o‘qiladi'); touch(); })}>Boshqacha o‘qisin</button>}
       <label>Tezligi<select value={sp} onChange={(e) => { const v = Number(e.target.value); put({ speed: v }, () => setSp(v)); }}>{[0.8, 0.9, 1, 1.1, 1.2, 1.3].concat([0.8, 0.9, 1, 1.1, 1.2, 1.3].includes(sp) ? [] : [sp]).map((x) => <option key={x} value={x}>{String(x).replace('.', ',')}</option>)}</select></label><span role="status" className="mut">{a.busy ? 'Saqlanyapti…' : m}</span></div>

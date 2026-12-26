@@ -25,7 +25,6 @@ export function useAct() {
 export function Bar() {
   const { me, cfg } = useApp(), path = location.pathname; const [open, setOpen] = useState(false);
   const L: [string, string][] = me ? [['/videolar/', 'Videolarim'], ['/yangi/', 'Yangi video'], ['/pricing/', 'Paketlar']] : [['/pricing/', 'Paketlar']];
-  if (me && (me.editor || me.admin)) L.push(['/ish/', 'Muharrir ishi']);
   if (me?.admin) L.push(['/admin/', 'Boshqaruv']);
   return <><header className="bar"><div className="wrap">
     <A to="/" className="brand"><Logo />Dublyajxona</A>

@@ -40,7 +40,7 @@ export function upload(form: FormData, onProgress: (p: number) => void): { done:
   return { done, stop: () => x.abort() };
 }
 
-export type Config = { setup: boolean; clone: boolean; keep_days: number; demo: boolean; ready: boolean; max_minutes: number; max_upload_mb: number; free_minutes: number; waitlist: boolean; free_via_bot: boolean };
+export type Config = { tiers: Tier[]; setup: boolean; clone: boolean; keep_days: number; demo: boolean; ready: boolean; max_minutes: number; max_upload_mb: number; free_minutes: number; waitlist: boolean; free_via_bot: boolean };
 export type Tier = 'xomaki' | 'pishiq' | 'qoyil';
 export const TIER: Record<Tier, string> = { xomaki: 'Xomaki', pishiq: 'Pishiq', qoyil: 'Qoyilmaqom' };
 export const TIERS = Object.keys(TIER) as Tier[];
