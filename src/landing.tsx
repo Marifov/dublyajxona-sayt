@@ -44,7 +44,7 @@ function Card({ i, pack }: { i: number; pack: number }) {
     const to = P.r[i] * P.min, a = from.current; from.current = to; if (calm() || a === to) { setSum(to); return; }
     const z = performance.now(); let raf = requestAnimationFrame(function f(n) { const k = Math.min(1, Math.max(0, (n - z) / 520)), e = 1 - (1 - k) ** 3; setSum(k < 1 ? Math.round((a + (to - a) * e) / 1000) * 1000 : to); if (k < 1) raf = requestAnimationFrame(f); }); return () => cancelAnimationFrame(raf);
   }, [pack]);
-  return <article ref={r} className={'tier ' + T.cls}><h3>{T.name}</h3><p>{T.d}</p><div className="sum">{som(sum)}<small>daqiqasi {som(P.r[i])}</small></div><ul>{T.li.map((x) => <li key={x}>{x}</li>)}</ul><A to={me ? (i ? '/account/#yordam' : '/pricing/') : '/login/'} className="btn">{i === 0 ? 'Xomakisidan oling' : i === 1 ? 'Pishig‘idan oling' : 'Qoyilmaqomidan oling'}</A></article>;
+  return <article ref={r} className={'tier ' + T.cls}><h3>{T.name}</h3><p>{T.d}</p><div className="sum">{som(sum)}<small>daqiqasi {som(P.r[i])}</small></div><ul>{T.li.map((x) => <li key={x}>{x}</li>)}</ul><A to={me ? '/pricing/?t=' + ['xomaki', 'pishiq', 'qoyil'][i] : '/login/'} className="btn">{i === 0 ? 'Xomakisidan oling' : i === 1 ? 'Pishig‘idan oling' : 'Qoyilmaqomidan oling'}</A></article>;
 }
 
 export function Landing() {
