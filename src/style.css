@@ -14,13 +14,13 @@ a{color:var(--kok)}:focus-visible{outline:3px solid var(--amber);outline-offset:
 .link{background:none;border:0;padding:10px 0;min-height:44px;font-weight:600;font-size:16px;color:var(--kok);text-decoration:underline;text-underline-offset:3px}.link:hover{color:var(--qora)}.link.bad{color:var(--bad)}.link:disabled{opacity:.5}
 .mut{color:var(--mut);font-size:16px}.xato{margin-top:14px;padding:13px 16px;border-radius:14px;background:#ffe3df;color:#7d140b;font-weight:500}.okk{color:#08664f;font-weight:600}
 .brand{display:flex;align-items:center;gap:10px;min-height:44px;color:inherit;text-decoration:none;font:700 21px/1 Sora,sans-serif;letter-spacing:-.04em}.brand svg{color:var(--kok)}
-.stage3{position:relative}.stage3>img,.stage3>.cv{position:absolute;inset:0;width:100%;height:100%;display:block}.stage3>img{object-fit:contain}
+.stage3{position:relative}.stage3 img,.stage3>.cv{position:absolute;inset:0;width:100%;height:100%;display:block}.stage3 img{object-fit:contain}
 .boot{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px}
 .eq{display:flex;gap:7px;align-items:center;height:60px}.eq i{width:9px;height:54px;border-radius:5px;background:var(--kok);animation:eq .9s ease-in-out infinite alternate}@keyframes eq{from{transform:scaleY(.2)}}
 /* landing */
 .belgi{position:fixed;z-index:8;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));padding:6px 12px;border-radius:10px;background:var(--qora);color:#fff;font-size:14px;font-weight:500;pointer-events:none}
 .pin{position:relative;height:calc(var(--long)*100svh)}.hold{position:sticky;top:0;height:100svh;min-height:540px;overflow:hidden}
-.hcv{position:absolute!important;inset:0}.hcv>img{object-fit:cover;object-position:right bottom}
+.hcv{position:absolute!important;inset:0}.hcv img{object-fit:cover;object-position:right bottom}@media(max-aspect-ratio:23/20){.hcv img{object-fit:contain}}.land{overflow-x:clip}
 .lhead{position:relative;z-index:3;padding-top:20px;display:flex;align-items:center;justify-content:space-between;gap:12px 32px}
 .lhead nav{display:flex;align-items:center;gap:28px;font-weight:500;font-size:16px}.lhead a{color:inherit}.lhead nav a{text-decoration:none;padding:10px 0}.lhead nav a:hover{text-decoration:underline;text-underline-offset:5px}.lnk{display:flex;gap:28px}.strong{font-weight:600}
 .burger{display:none;align-items:center;justify-content:center;width:48px;height:48px;padding:0;border:0;border-radius:14px;background:var(--qora);color:#fff}

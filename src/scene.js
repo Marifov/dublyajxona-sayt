@@ -323,7 +323,7 @@ export function mount(cv, mode, opt = {}) {
     if (mode === 'hero') {
       cam.fov = 26;
       if (asp > 1.15) { const d = 13.4; cam.position.set(0, 2.9, d); cam.lookAt(0, 2.3, 0); const half = Math.tan(T.MathUtils.degToRad(13)) * d * asp; root.position.x = Math.min(2.2, Math.max(0.9, half - 3.6)); }
-      else { const d = 13.2 * Math.max(1, 0.95 / asp); cam.position.set(0, 3.4, d); cam.lookAt(0, asp < 0.75 ? 1.42 + 0.13 * d : 2.6, 0); root.position.x = -0.42; }
+      else { const d = 13.2 * Math.max(1, 0.95 / asp); cam.position.set(0, 3.4, d); cam.lookAt(0, asp < 0.95 ? 1.42 + 0.13 * d : 2.6, 0); root.position.x = -0.42; }
       heroCam = cam.position.clone();
     } else { const c = CAM[mode], d = c[2] * Math.max(1, ({ layers: 1.12, talk: api.shadowSpan && asp < 1 ? 1.05 : 1.3, fix: 1.02, brew: 1.18 }[mode] || 1.02) / asp); api.narrow = asp < 1; cam.fov = c[4]; cam.position.set(c[0], c[1] * d / c[2], d); cam.lookAt(0, c[3], 0); }
     cam.updateProjectionMatrix();

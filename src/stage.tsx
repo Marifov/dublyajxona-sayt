@@ -25,7 +25,7 @@ export function Stage({ mode, p, drive, index = 0, drag, shadow, at, alt, style,
   }, [mode]);
   useEffect(() => { if (p !== undefined) { last.current = p; h.current?.progress(p); } }, [p]);
   useEffect(() => { ix.current = index; h.current?.set(index); }, [index]);
-  return <div ref={box} className={'stage3 ' + (className ?? '')} style={style} role={alt ? 'img' : undefined} aria-label={alt}>{!live && <img src={`${import.meta.env.BASE_URL}3d/${mode}.webp`} alt="" />}</div>;
+  return <div ref={box} className={'stage3 ' + (className ?? '')} style={style} role={alt ? 'img' : undefined} aria-label={alt}>{!live && <picture>{mode === 'hero' && <source media="(max-aspect-ratio: 23/20)" srcSet={`${import.meta.env.BASE_URL}3d/hero-tik.webp`} />}<img src={`${import.meta.env.BASE_URL}3d/${mode}.webp`} alt="" /></picture>}</div>;
 }
 
 const jobs = new Set<() => void>(); let raf = 0;
