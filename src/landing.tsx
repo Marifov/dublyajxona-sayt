@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { SINOV, som } from './api';
+import { api, SINOV, som, type Plan } from './api';
 import { Stage, calm, useEnter, usePin, type Mode } from './stage';
 import { A, Logo, useApp, useTitle } from './ui';
 
-const PACKS = [{ name: 'Bir piyola', min: 10, sum: 30000, cls: 'oq', d: 'Ta’mini ko‘rib olishga.' }, { name: 'Bir choynak', min: 60, sum: 180000, cls: 'kok', d: 'Kursning bir bo‘limiga yetadi.' }, { name: 'To‘y oshi', min: 600, sum: 1800000, cls: 'qora', d: 'Butun kanal yoki kursga.' }];
+type Pack = { name: string; min: number; sum: number };
+const DESC = (m: number) => (m <= 20 ? 'Ta’mini ko‘rib olishga.' : m <= 120 ? 'Kursning bir bo‘limiga yetadi.' : 'Butun kanal yoki kursga.');
 const HAS = ['Har gapirganga alohida ovoz', 'Matnini o‘zingiz tuzatasiz', 'MP4 va SRT fayl'];
 
 function Rise({ children, className }: { children: ReactNode; className?: string }) { const r = useEnter(); return <h2 ref={r} className={className}>{children}</h2>; }
@@ -34,17 +35,18 @@ function Scene({ id, title, mode, cls, steps, edge, stop, long = 4.4, alt, onSte
   </section>;
 }
 
-function Card({ i }: { i: number }) {
-  const r = useEnter('card', i * 110), P = PACKS[i], { me } = useApp();
-  return <article ref={r} className={'tier ' + P.cls}><h3>{P.name}</h3><p>{P.d}</p><div className="sum">{som(P.sum)}<small>{P.min} daqiqa video, daqiqasi {som(P.sum / P.min)}</small></div><ul>{HAS.map((x) => <li key={x}>{x}</li>)}</ul><A to={me ? '/pricing/' : '/login/'} className="btn">{['Bir piyola oling', 'Bir choynak oling', 'To‘yga oling'][i]}</A></article>;
+function Card({ i, P }: { i: number; P: Pack }) {
+  const r = useEnter('card', i * 110), { me } = useApp();
+  return <article ref={r} className={'tier ' + ['oq', 'kok', 'qora'][i % 3]}><h3>{P.name}</h3><p>{DESC(P.min)}</p><div className="sum">{som(P.sum)}<small>{P.min} daqiqa video, daqiqasi {som(P.sum / P.min)}</small></div><ul>{HAS.map((x) => <li key={x}>{x}</li>)}</ul><A to={me ? '/pricing/' : '/login/'} className="btn">Shundan oling</A></article>;
 }
 
 export function Landing() {
   const { me, cfg } = useApp(); useTitle('');
   const drive = useRef<((p: number) => void) | null>(null), tx = useRef<HTMLDivElement>(null), h1 = useEnter(), sub = useEnter('soft', 250), cta = useEnter('soft', 380);
-  const [open, setOpen] = useState(false), [pack, setPack] = useState(0);
+  const [open, setOpen] = useState(false), [pack, setPack] = useState(0), [packs, setPacks] = useState<Pack[]>([]);
   const hero = usePin((p) => { if (calm()) return; drive.current?.(p); if (tx.current) tx.current.style.transform = `translateY(${(p * -60).toFixed(1)}px)`; });
-  const free = cfg.free_minutes > 0, start = me ? '/videolar/' : '/login/';
+  useEffect(() => { api<{ plans: Plan[] }>('/plans').then((d) => setPacks(d.plans.filter((p) => p.tier === 'xomaki').sort((a, b) => a.minutes - b.minutes).slice(0, 6).map((p) => ({ name: p.name, min: p.minutes, sum: p.price })))).catch(() => null); }, []);
+  const three = packs.length === 3, free = cfg.free_minutes > 0, start = me ? '/videolar/' : '/login/';
   const word = me ? 'Videolarimga o‘tish' : cfg.waitlist ? 'Navbatga yozilib qo‘ying' : free ? `${cfg.free_minutes} daqiqasi tekin, sinab ko‘ring` : 'Kirib ko‘ring';
   const nav = [['#qanday', 'Qanaqa ishlaydi'], ['#farqi', 'Yoqmasa-chi'], ['#narx', 'Nechpul'], ['#savol', 'Savollar']];
   return <div className="land">{SINOV && <p className="belgi">Sinov sayti</p>}
@@ -70,11 +72,11 @@ export function Landing() {
       { t: 'Yoqmadimi? Ustiga yozasiz', d: 'Gapni bosasiz, o‘zingizga yoqqanini yozasiz. Dastur o‘rganish shart emas.' },
       { t: 'Bo‘ldi, joyiga tushdi', d: 'O‘sha gapning o‘zi qaytadan o‘qiladi. Qolgani joyida turadi.' }]} />
 
-    <Scene id="narx" title="Qancha quyamiz?" mode="pack" cls="sariq" long={3.6} edge={[0, .333, .667, 1]} stop={[.15, .5, .85]} index={pack} onStep={setPack} flip alt="Tanlangan hajm: piyola, choynak yoki lagan osh" steps={PACKS.map((P) => ({
-      t: P.name, d: `${P.min} daqiqa video`, extra: <dl className="mini"><div><dt>Narxi</dt><dd>{som(P.sum)}</dd></div><div><dt>Bir daqiqasi</dt><dd>{som(P.sum / P.min)}</dd></div></dl> }))} />
+    {three && <Scene id="narx" title="Qancha quyamiz?" mode="pack" cls="sariq" long={3.6} edge={[0, .333, .667, 1]} stop={[.15, .5, .85]} index={pack} onStep={setPack} flip alt="Tanlangan hajm: piyola, choynak yoki lagan osh" steps={packs.map((P) => ({
+      t: P.name, d: `${P.min} daqiqa video`, extra: <dl className="mini"><div><dt>Narxi</dt><dd>{som(P.sum)}</dd></div><div><dt>Bir daqiqasi</dt><dd>{som(P.sum / P.min)}</dd></div></dl> }))} />}
 
-    <section className="wrap sec"><Rise>Qaysi birini olasiz?</Rise>
-      <div className="tiers boshi">{PACKS.map((_, i) => <Card key={i} i={i} />)}</div>
+    <section id={three ? undefined : 'narx'} className="wrap sec"><Rise>{packs.length ? 'Qaysi birini olasiz?' : 'Narxlarni hozircha o‘zimizdan so‘rang'}</Rise>
+      <div className="tiers boshi">{packs.map((P, i) => <Card key={P.name + P.min} i={i} P={P} />)}</div>
       <p className="fine">Pulini Payme yo Clickdan to‘laysiz. Oyma-oy to‘lov yo‘q. {cfg.waitlist ? 'Tekin sinovni hozircha navbat bilan ochyapmiz, tekin videoda kichkina Dublyajxona belgisi turadi.' : free ? `Tekin ${cfg.free_minutes} daqiqa bir marta beriladi, videoda kichkina Dublyajxona belgisi turadi.` : ''}</p>
     </section>
 
